@@ -1,6 +1,6 @@
 # Configuration Google Sheets — Node "Save To Google Sheet"
 
-Ce document explique, étape par étape, comment configurer Google Cloud, Google Sheets et le node n8n `Save To Google Sheet` (Google Sheets → Append Row) utilisé dans le workflow **Automation of Odoo Task Entry via a Telegram Voice Agent**.
+Ce document explique, étape par étape, comment configurer Google Cloud, Google Sheets et le node n8n `Save To Google Sheet` (Google Sheets → Append Row) utilisé dans le workflow 
 
 ## Sommaire
 
