@@ -1,0 +1,518 @@
+{
+  "name": "Comptable Informatique",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "33248a04-03e8-4e95-8671-d0850ce7a086",
+      "name": "Receive Telegram Message",
+      "webhookId": "f853dc0e-aff2-4add-b3a5-bd3727b26941",
+      "credentials": {
+        "telegramApi": {
+          "id": "V2ef4V69pvz3dSoZ",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d13a587b-3610-46fd-a66b-6f6bc3a5c71c",
+              "leftValue": "={{ $json.message.voice ? \"voice\" : \"text\" }}",
+              "rightValue": "voice",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "0987d19d-6503-4bed-b648-d1a69523f7b3",
+      "name": "Is Voice Message?"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        416,
+        -96
+      ],
+      "id": "55424de9-aebe-48d2-ae88-da120ae91e93",
+      "name": "Get Voice File Path",
+      "webhookId": "b4e2c55f-c09f-4b28-ad5f-c295eb5195f0",
+      "credentials": {
+        "telegramApi": {
+          "id": "V2ef4V69pvz3dSoZ",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.telegram.org/file/bot8620000955:AAFOILVoOReDUFhlrgham0b5Z3TPuBD17tU/{{ $json.result.file_path }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        624,
+        -96
+      ],
+      "id": "351fafe6-23af-4efd-a3e7-a28cd7045e82",
+      "name": "Download Voice File"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/audio/transcriptions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "model",
+              "value": "whisper-large-v3-turbo"
+            },
+            {
+              "name": "response_format",
+              "value": "json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        -96
+      ],
+      "id": "e18ae987-42f6-47ee-8d36-a2e7237a947c",
+      "name": "Transcribe (Groq Whisper)",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "8kva5WOXM3jndxk2",
+          "name": "Header Auth account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\n\nitem.binary.data.fileName = \"voice.ogg\";\nitem.binary.data.mimeType = \"audio/ogg\";\n\nreturn [item];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        -96
+      ],
+      "id": "bf7fa60f-2a13-4bb6-8787-a582b5ee8fa1",
+      "name": "Fix Audio Filename"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "830ca330-3d9f-468e-8606-710dbb68b4ad",
+              "name": "chat_id",
+              "value": "={{ $node[\"Receive Telegram Message\"].json.message.chat.id }}",
+              "type": "string"
+            },
+            {
+              "id": "282a9280-bd42-425e-afb4-fa9110704c0f",
+              "name": "raw_text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "85c01321-ee00-4b65-8825-22f8009cd2e7",
+              "name": "date_recu",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        -96
+      ],
+      "id": "2fe5cc6c-cbd8-45ab-a6c2-9ec3c878708d",
+      "name": "Set raw_text (Voice)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d8c7449c-f9ee-40d1-91e1-0c56d393a2fe",
+              "name": "chat_id",
+              "value": "={{ $json.message.chat.id }}",
+              "type": "string"
+            },
+            {
+              "id": "12645e00-d390-4b19-9138-233274840bba",
+              "name": "raw_text",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            },
+            {
+              "id": "beda4bab-3ede-49ef-8783-fc2d8d08a998",
+              "name": "date_recu",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        64
+      ],
+      "id": "f25af039-9bc2-43f5-9aaf-ba10317c132c",
+      "name": "Set raw_text (Text)."
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1456,
+        -32
+      ],
+      "id": "482163b9-386b-4bb3-b64c-81ca8b9f109d",
+      "name": "Merge Text Sources"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: \"llama-3.1-8b-instant\",\n  temperature: 0,\n  response_format: { type: \"json_object\" },\n  messages: [\n    {\n      role: \"system\",\n      content: \"Tu es un assistant comptable. Extrais depuis le texte suivant les champs : description (string, résumé court de l'opération), montant (number, sans devise ni symbole), type (string, uniquement 'Charge' si c'est une dépense/coût, ou 'Produit' si c'est une entrée d'argent/revenu), categorie (string, ex: Services Informatiques, Matériel, Abonnement, Divers), date (format YYYY-MM-DD, déduite du texte si mentionnée, sinon la date du jour). Réponds UNIQUEMENT en JSON valide avec ces 5 clés, rien d'autre, pas de texte avant ou après.\"\n    },\n    {\n      role: \"user\",\n      content: $json[\"raw_text\"]\n    }\n  ]\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1664,
+        -32
+      ],
+      "id": "e9fb31cb-5f83-4cd7-b830-e2ee4edbaccd",
+      "name": "Extract Attributes (Groq Llama)",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "8kva5WOXM3jndxk2",
+          "name": "Header Auth account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json[\"choices\"][0][\"message\"][\"content\"];\nlet parsed;\n\ntry {\n  parsed = JSON.parse(raw);\n} catch (e) {\n  parsed = { \n    description: \"Non reconnu\", \n    montant: 0, \n    type: \"Charge\",\n    categorie: \"Divers\", \n    date: new Date().toISOString().split(\"T\")[0] \n  };\n}\n\nreturn [{\n  json: {\n    chat_id: $node[\"Merge Text Sources\"].json[\"chat_id\"],\n    description: parsed.description || \"Non spécifié\",\n    montant: parseFloat(parsed.montant) || 0,\n    type: parsed.type || \"Charge\",\n    categorie: parsed.categorie || \"Divers\",\n    date: parsed.date || new Date().toISOString().split(\"T\")[0]\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1872,
+        -32
+      ],
+      "id": "fb9d9c35-3926-4aed-a3de-00d56a15e361",
+      "name": "Parse LLM JSON Output"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1alsIstehFWs3C0ncy8S_GTdVC7SPQDQoZi36wEV8LJ0",
+          "mode": "list",
+          "cachedResultName": "Depenses_Informatique",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1alsIstehFWs3C0ncy8S_GTdVC7SPQDQoZi36wEV8LJ0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1alsIstehFWs3C0ncy8S_GTdVC7SPQDQoZi36wEV8LJ0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Description": "={{ $json.description }}",
+            "Montant": "={{ $json.montant }}",
+            "Type": "={{ $json.type }}",
+            "Categorie": "={{ $json.categorie }}",
+            "Date": "={{ $json.date }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Montant",
+              "displayName": "Montant",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Type",
+              "displayName": "Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Categorie",
+              "displayName": "Categorie",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2080,
+        -32
+      ],
+      "id": "3449f7a1-c611-430c-a089-a3741b31bcad",
+      "name": "Save To Google Sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "qt7i1pUyK3yNFsd2",
+          "name": "Google Sheets account 5"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive Telegram Message": {
+      "main": [
+        [
+          {
+            "node": "Is Voice Message?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Voice Message?": {
+      "main": [
+        [
+          {
+            "node": "Get Voice File Path",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set raw_text (Text).",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Voice File Path": {
+      "main": [
+        [
+          {
+            "node": "Download Voice File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Voice File": {
+      "main": [
+        [
+          {
+            "node": "Fix Audio Filename",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fix Audio Filename": {
+      "main": [
+        [
+          {
+            "node": "Transcribe (Groq Whisper)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe (Groq Whisper)": {
+      "main": [
+        [
+          {
+            "node": "Set raw_text (Voice)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set raw_text (Voice)": {
+      "main": [
+        [
+          {
+            "node": "Merge Text Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set raw_text (Text).": {
+      "main": [
+        [
+          {
+            "node": "Merge Text Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Text Sources": {
+      "main": [
+        [
+          {
+            "node": "Extract Attributes (Groq Llama)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Attributes (Groq Llama)": {
+      "main": [
+        [
+          {
+            "node": "Parse LLM JSON Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse LLM JSON Output": {
+      "main": [
+        [
+          {
+            "node": "Save To Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "2bb1e8d8-3b96-4cc1-998f-02ae043a81dc",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "62e18b97970a6dbb6b1a2981122aa9590d157ddb31c7aa0d4c3325d7032584c8"
+  },
+  "id": "3iDVRBlB5uef03Zc",
+  "tags": []
+}

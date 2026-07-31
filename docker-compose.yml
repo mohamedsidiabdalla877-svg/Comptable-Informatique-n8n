@@ -1,0 +1,61 @@
+version: '3.1'
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo
+    volumes:
+      - odoo-db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  odoo:
+    image: odoo:17.0
+    depends_on:
+      - db
+    ports:
+      - "8069:8069"
+    environment:
+      HOST: db
+      USER: odoo
+      PASSWORD: odoo
+    volumes:
+      - odoo-web-data:/var/lib/odoo
+      - ./addons:/mnt/extra-addons
+    restart: unless-stopped
+
+  n8n:
+    image: n8nio/n8n:1.111.0
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_SECURE_COOKIE=false
+      - TZ=Africa/Nouakchott
+      - WEBHOOK_URL=https://mashed-garnish-self.ngrok-free.dev/
+      - N8N_HOST=mashed-garnish-self.ngrok-free.dev
+      - N8N_PROTOCOL=https
+    volumes:
+      - n8n-data:/home/node/.n8n
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    restart: unless-stopped
+    command:
+      - "http"
+      - "n8n:5678"
+      - "--url=https://mashed-garnish-self.ngrok-free.dev"
+    environment:
+      - NGROK_AUTHTOKEN=3H3DP4w06tkj0sAfPorYPbFvcbW_cNfyrYfKXj3NJwmzq4JB
+    depends_on:
+      - n8n
+    ports:
+      - "4040:4040"
+
+volumes:
+  odoo-db-data:
+  odoo-web-data:
+  n8n-data:
