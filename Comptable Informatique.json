@@ -244,13 +244,13 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\n  model: \"llama-3.1-8b-instant\",\n  temperature: 0,\n  response_format: { type: \"json_object\" },\n  messages: [\n    {\n      role: \"system\",\n      content: \"Tu es un assistant comptable. Extrais depuis le texte suivant les champs : description (string, résumé court de l'opération), montant (number, sans devise ni symbole), type (string, uniquement 'Charge' si c'est une dépense/coût, ou 'Produit' si c'est une entrée d'argent/revenu), categorie (string, ex: Services Informatiques, Matériel, Abonnement, Divers), date (format YYYY-MM-DD, déduite du texte si mentionnée, sinon la date du jour). Réponds UNIQUEMENT en JSON valide avec ces 5 clés, rien d'autre, pas de texte avant ou après.\"\n    },\n    {\n      role: \"user\",\n      content: $json[\"raw_text\"]\n    }\n  ]\n}) }}",
+        "jsonBody": "={{ JSON.stringify({\n  model: \"llama-3.1-8b-instant\",\n  temperature: 0,\n  response_format: { type: \"json_object\" },\n  messages: [\n    {\n      role: \"system\",\n      content: \"Tu es un assistant comptable. Analyse le texte suivant. S'il décrit clairement une opération comptable (une charge/dépense ou un produit/revenu, avec au moins un montant identifiable), extrais les champs : description (string), montant (number, sans devise), type ('Charge' ou 'Produit'), categorie (string), date (format YYYY-MM-DD, déduite du texte sinon date du jour), valide (boolean, true). Si le texte est vide, incompréhensible, hors sujet, ou ne contient aucune information comptable exploitable (pas de montant clair, pas d'objet identifiable), réponds avec valide: false et mets les autres champs à null. Réponds UNIQUEMENT en JSON valide avec ces 6 clés (description, montant, type, categorie, date, valide), rien d'autre.\"\n    },\n    {\n      role: \"user\",\n      content: $json[\"raw_text\"]\n    }\n  ]\n}) }}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1664,
+        2288,
         -32
       ],
       "id": "e9fb31cb-5f83-4cd7-b830-e2ee4edbaccd",
@@ -264,12 +264,12 @@
     },
     {
       "parameters": {
-        "jsCode": "const raw = $json[\"choices\"][0][\"message\"][\"content\"];\nlet parsed;\n\ntry {\n  parsed = JSON.parse(raw);\n} catch (e) {\n  parsed = { \n    description: \"Non reconnu\", \n    montant: 0, \n    type: \"Charge\",\n    categorie: \"Divers\", \n    date: new Date().toISOString().split(\"T\")[0] \n  };\n}\n\nreturn [{\n  json: {\n    chat_id: $node[\"Merge Text Sources\"].json[\"chat_id\"],\n    description: parsed.description || \"Non spécifié\",\n    montant: parseFloat(parsed.montant) || 0,\n    type: parsed.type || \"Charge\",\n    categorie: parsed.categorie || \"Divers\",\n    date: parsed.date || new Date().toISOString().split(\"T\")[0]\n  }\n}];"
+        "jsCode": "const raw = $json[\"choices\"][0][\"message\"][\"content\"];\nlet parsed;\n\ntry {\n  parsed = JSON.parse(raw);\n} catch (e) {\n  parsed = { valide: false };\n}\n\nconst montant = parseFloat(parsed.montant);\nconst description = (parsed.description || \"\").trim();\n\n// Double vérification : le LLM dit \"valide\" ET les données ont un sens minimal\nconst estValide = parsed.valide === true \n  && description.length > 0 \n  && !isNaN(montant) \n  && montant > 0;\n\nreturn [{\n  json: {\n    chat_id: $node[\"Merge Text Sources\"].json[\"chat_id\"],\n    raw_text: $node[\"Merge Text Sources\"].json[\"raw_text\"],\n    description: description || \"Non spécifié\",\n    montant: !isNaN(montant) ? montant : 0,\n    type: parsed.type || \"Charge\",\n    categorie: parsed.categorie || \"Divers\",\n    date: parsed.date || new Date().toISOString().split(\"T\")[0],\n    valide: estValide\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1872,
+        2496,
         -32
       ],
       "id": "fb9d9c35-3926-4aed-a3de-00d56a15e361",
@@ -360,7 +360,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        2080,
+        2912,
         -32
       ],
       "id": "3449f7a1-c611-430c-a089-a3741b31bcad",
@@ -369,6 +369,314 @@
         "googleSheetsOAuth2Api": {
           "id": "qt7i1pUyK3yNFsd2",
           "name": "Google Sheets account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "56baab0f-a936-4b32-aa37-75bc97204102",
+              "leftValue": "={{ $json.Description ? \"success\" : \"failed\" }}",
+              "rightValue": "success",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3120,
+        -32
+      ],
+      "id": "3ea9849e-5162-422a-a8fa-c7e9b641fdee",
+      "name": "Row Saved Successfully?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $node[\"Parse LLM JSON Output\"].json[\"chat_id\"] }}",
+        "text": "=✅ Dépense enregistrée :\n  📌 {{ $node[\"Parse LLM JSON Output\"].json[\"description\"] }}\n  💰 {{ $node[\"Parse LLM JSON Output\"].json[\"montant\"] }} €\n  🏷 {{ $node[\"Parse LLM JSON Output\"].json[\"type\"] }}\n  🗂 {{ $node[\"Parse LLM JSON Output\"].json[\"categorie\"] }}\n  📅 {{ $node[\"Parse LLM JSON Output\"].json[\"date\"] }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3360,
+        -96
+      ],
+      "id": "9356e5c7-194a-4956-8b2b-75142f03c3f1",
+      "name": "Send Confirmation",
+      "webhookId": "fc1d7866-2b0a-4026-8246-460dd87c0a25",
+      "credentials": {
+        "telegramApi": {
+          "id": "V2ef4V69pvz3dSoZ",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $node[\"Parse LLM JSON Output\"].json[\"chat_id\"] }}",
+        "text": "=❌ Erreur lors de l'enregistrement. Réessaie s'il te plaît (texte ou message vocal).",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3328,
+        64
+      ],
+      "id": "aad76e22-fe9a-4c1f-85c2-0e0f768b3995",
+      "name": "Send Error",
+      "webhookId": "43b3bde5-1991-4949-be8c-f4db1dcaf554",
+      "credentials": {
+        "telegramApi": {
+          "id": "V2ef4V69pvz3dSoZ",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "38a708bf-a286-461a-a41b-062bdc5f9eb1",
+              "leftValue": "={{ $json.valide }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2704,
+        64
+      ],
+      "id": "71117be6-ecba-4be2-b695-8101f4476b51",
+      "name": "Is Data Valid?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "=🤔 Je n'ai pas compris cette dépense. Peux-tu reformuler avec au minimum une description et un montant ? \n   ",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2896,
+        208
+      ],
+      "id": "c3224b8f-d1ab-4f34-a26d-e4cc07a7f715",
+      "name": "Send Not Understood",
+      "webhookId": "f74d66ed-0b1e-4e4c-b9b2-548f207669d5",
+      "credentials": {
+        "telegramApi": {
+          "id": "V2ef4V69pvz3dSoZ",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: \"llama-3.1-8b-instant\",\n  temperature: 0,\n  response_format: { type: \"json_object\" },\n  messages: [\n    {\n      role: \"system\",\n      content: \"Tu es un assistant comptable multilingue (français, arabe, anglais). Analyse le texte suivant et détermine l'intention de l'utilisateur. Réponds en JSON avec deux clés : intent (une de ces valeurs exactes : 'add_entry' si l'utilisateur veut enregistrer une nouvelle dépense ou un revenu, 'stats' si l'utilisateur demande un total, une statistique, un résumé ou un bilan de ses charges/produits, 'unclear' si le texte ne correspond à aucun des deux ou est incompréhensible), et stats_type (une de ces valeurs exactes, uniquement si intent est 'stats' : 'Charge' si l'utilisateur demande le total des charges/dépenses/مصروفات, 'Produit' si l'utilisateur demande le total des produits/revenus/إيرادات, 'all' si l'utilisateur demande un bilan global des deux ; sinon mets null). Réponds UNIQUEMENT en JSON valide avec ces 2 clés, rien d'autre.\"\n    },\n    {\n      role: \"user\",\n      content: $json[\"raw_text\"]\n    }\n  ]\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1664,
+        -32
+      ],
+      "id": "a6229f12-b000-418c-85ed-1fde7ed38442",
+      "name": "Detect Intent (Groq Llama)",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "8kva5WOXM3jndxk2",
+          "name": "Header Auth account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json[\"choices\"][0][\"message\"][\"content\"];\nlet parsed;\n\ntry {\n  parsed = JSON.parse(raw);\n} catch (e) {\n  parsed = { intent: \"unclear\", stats_type: null };\n}\n\nreturn [{\n  json: {\n    chat_id: $node[\"Merge Text Sources\"].json[\"chat_id\"],\n    raw_text: $node[\"Merge Text Sources\"].json[\"raw_text\"],\n    intent: parsed.intent || \"unclear\",\n    stats_type: parsed.stats_type || null\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1872,
+        -32
+      ],
+      "id": "2354c954-d1a5-477a-a086-28d18baac8a7",
+      "name": "Parse Intent"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "add_entry",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "d822e94e-d2de-4c17-a0b4-04807c3cb84f"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Add Entry"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ac237be7-f78d-43c0-84d6-de7f33a1d878",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "stats",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Stats"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2048,
+        64
+      ],
+      "id": "138e4dd2-a45b-49a5-96d5-6b1e2ac30f0a",
+      "name": "Route by Intent"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1alsIstehFWs3C0ncy8S_GTdVC7SPQDQoZi36wEV8LJ0",
+          "mode": "list",
+          "cachedResultName": "Depenses_Informatique",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1alsIstehFWs3C0ncy8S_GTdVC7SPQDQoZi36wEV8LJ0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1alsIstehFWs3C0ncy8S_GTdVC7SPQDQoZi36wEV8LJ0/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2240,
+        240
+      ],
+      "id": "c23fdef3-9682-4375-96e8-53fc37e7a6f9",
+      "name": "Get Rows From Sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "qt7i1pUyK3yNFsd2",
+          "name": "Google Sheets account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(item => item.json);\nconst statsType = $node[\"Parse Intent\"].json[\"stats_type\"]; // \"Charge\", \"Produit\", ou \"all\"\n\nlet totalCharge = 0;\nlet totalProduit = 0;\nlet countCharge = 0;\nlet countProduit = 0;\n\nfor (const row of rows) {\n  const montant = parseFloat(row.Montant) || 0;\n  if (row.Type === \"Charge\") {\n    totalCharge += montant;\n    countCharge++;\n  } else if (row.Type === \"Produit\") {\n    totalProduit += montant;\n    countProduit++;\n  }\n}\n\nreturn [{\n  json: {\n    chat_id: $node[\"Parse Intent\"].json[\"chat_id\"],\n    stats_type: statsType,\n    totalCharge: totalCharge.toFixed(2),\n    totalProduit: totalProduit.toFixed(2),\n    countCharge,\n    countProduit,\n    solde: (totalProduit - totalCharge).toFixed(2)\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2448,
+        240
+      ],
+      "id": "a3dea25d-52ae-4a53-b43e-af85f0d643c1",
+      "name": "Calculate Totals"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{\n(() => {\n  const t = $json.stats_type;\n  if (t === \"Charge\") {\n    return `📊 Total des charges : ${$json.totalCharge} € (${$json.countCharge} entrée(s))`;\n  } else if (t === \"Produit\") {\n    return `📊 Total des produits : ${$json.totalProduit} € (${$json.countProduit} entrée(s))`;\n  } else {\n    return `📊 Bilan complet :\n💸 Total charges : ${$json.totalCharge} € (${$json.countCharge} entrée(s))\n💰 Total produits : ${$json.totalProduit} € (${$json.countProduit} entrée(s))\n📈 Solde : ${$json.solde} €`;\n  }\n})()\n}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2656,
+        240
+      ],
+      "id": "021b8439-c9a3-46ca-8c21-13a8d24d6de6",
+      "name": "Send Statistics",
+      "webhookId": "0d6831bf-da9a-4d7e-b41b-852f57200a8a",
+      "credentials": {
+        "telegramApi": {
+          "id": "V2ef4V69pvz3dSoZ",
+          "name": "Telegram account 3"
         }
       }
     }
@@ -474,7 +782,7 @@
       "main": [
         [
           {
-            "node": "Extract Attributes (Groq Llama)",
+            "node": "Detect Intent (Groq Llama)",
             "type": "main",
             "index": 0
           }
@@ -496,7 +804,123 @@
       "main": [
         [
           {
+            "node": "Is Data Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save To Google Sheet": {
+      "main": [
+        [
+          {
+            "node": "Row Saved Successfully?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Row Saved Successfully?": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Data Valid?": {
+      "main": [
+        [
+          {
             "node": "Save To Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Not Understood",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect Intent (Groq Llama)": {
+      "main": [
+        [
+          {
+            "node": "Parse Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Intent": {
+      "main": [
+        [
+          {
+            "node": "Route by Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Intent": {
+      "main": [
+        [
+          {
+            "node": "Extract Attributes (Groq Llama)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Rows From Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Not Understood",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Rows From Sheet": {
+      "main": [
+        [
+          {
+            "node": "Calculate Totals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Totals": {
+      "main": [
+        [
+          {
+            "node": "Send Statistics",
             "type": "main",
             "index": 0
           }
@@ -508,7 +932,7 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "2bb1e8d8-3b96-4cc1-998f-02ae043a81dc",
+  "versionId": "cff87c54-d475-4310-a0df-21899c444fa8",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "62e18b97970a6dbb6b1a2981122aa9590d157ddb31c7aa0d4c3325d7032584c8"
