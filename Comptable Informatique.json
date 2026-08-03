@@ -12,7 +12,7 @@
       "typeVersion": 1.2,
       "position": [
         0,
-        0
+        240
       ],
       "id": "33248a04-03e8-4e95-8671-d0850ce7a086",
       "name": "Receive Telegram Message",
@@ -52,8 +52,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        208,
-        0
+        224,
+        240
       ],
       "id": "0987d19d-6503-4bed-b648-d1a69523f7b3",
       "name": "Is Voice Message?"
@@ -67,8 +67,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        416,
-        -96
+        448,
+        120
       ],
       "id": "55424de9-aebe-48d2-ae88-da120ae91e93",
       "name": "Get Voice File Path",
@@ -94,8 +94,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        624,
-        -96
+        672,
+        120
       ],
       "id": "351fafe6-23af-4efd-a3e7-a28cd7045e82",
       "name": "Download Voice File"
@@ -130,8 +130,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1040,
-        -96
+        1120,
+        120
       ],
       "id": "e18ae987-42f6-47ee-8d36-a2e7237a947c",
       "name": "Transcribe (Groq Whisper)",
@@ -149,8 +149,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        832,
-        -96
+        896,
+        120
       ],
       "id": "bf7fa60f-2a13-4bb6-8787-a582b5ee8fa1",
       "name": "Fix Audio Filename"
@@ -184,8 +184,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1248,
-        -96
+        1344,
+        120
       ],
       "id": "2fe5cc6c-cbd8-45ab-a6c2-9ec3c878708d",
       "name": "Set raw_text (Voice)"
@@ -219,8 +219,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1248,
-        64
+        1344,
+        312
       ],
       "id": "f25af039-9bc2-43f5-9aaf-ba10317c132c",
       "name": "Set raw_text (Text)."
@@ -230,8 +230,8 @@
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
       "position": [
-        1456,
-        -32
+        1568,
+        240
       ],
       "id": "482163b9-386b-4bb3-b64c-81ca8b9f109d",
       "name": "Merge Text Sources"
@@ -244,14 +244,14 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\n  model: \"llama-3.1-8b-instant\",\n  temperature: 0,\n  response_format: { type: \"json_object\" },\n  messages: [\n    {\n      role: \"system\",\n      content: \"Tu es un assistant comptable. Analyse le texte suivant. S'il décrit clairement une opération comptable (une charge/dépense ou un produit/revenu, avec au moins un montant identifiable), extrais les champs : description (string), montant (number, sans devise), type ('Charge' ou 'Produit'), categorie (string), date (format YYYY-MM-DD, déduite du texte sinon date du jour), valide (boolean, true). Si le texte est vide, incompréhensible, hors sujet, ou ne contient aucune information comptable exploitable (pas de montant clair, pas d'objet identifiable), réponds avec valide: false et mets les autres champs à null. Réponds UNIQUEMENT en JSON valide avec ces 6 clés (description, montant, type, categorie, date, valide), rien d'autre.\"\n    },\n    {\n      role: \"user\",\n      content: $json[\"raw_text\"]\n    }\n  ]\n}) }}",
+        "jsonBody": "={{ JSON.stringify({\n  model: \"llama-3.1-8b-instant\",\n  temperature: 0,\n  response_format: { type: \"json_object\" },\n  messages: [\n    {\n      role: \"system\",\n      content: `Tu es un assistant comptable. Nous sommes aujourd'hui le ${$now.format('yyyy-MM-dd')}. Analyse le texte suivant. S'il décrit clairement une opération comptable (une charge/dépense ou un produit/revenu, avec au moins un montant identifiable), extrais les champs : description (string), montant (number, sans devise), type ('Charge' ou 'Produit'), categorie (string), date (format YYYY-MM-DD, déduite du texte si une date explicite ou relative comme 'hier'/'la semaine dernière' est mentionnée, sinon utilise la date d'aujourd'hui indiquée ci-dessus), valide (boolean, true). Si le texte est vide, incompréhensible, hors sujet, ou ne contient aucune information comptable exploitable (pas de montant clair, pas d'objet identifiable), réponds avec valide: false et mets les autres champs à null. Réponds UNIQUEMENT en JSON valide avec ces 6 clés (description, montant, type, categorie, date, valide), rien d'autre.`\n    },\n    {\n      role: \"user\",\n      content: $json[\"raw_text\"]\n    }\n  ]\n}) }}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2288,
-        -32
+        2464,
+        48
       ],
       "id": "e9fb31cb-5f83-4cd7-b830-e2ee4edbaccd",
       "name": "Extract Attributes (Groq Llama)",
@@ -269,8 +269,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2496,
-        -32
+        2688,
+        48
       ],
       "id": "fb9d9c35-3926-4aed-a3de-00d56a15e361",
       "name": "Parse LLM JSON Output"
@@ -360,8 +360,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        2912,
-        -32
+        3136,
+        0
       ],
       "id": "3449f7a1-c611-430c-a089-a3741b31bcad",
       "name": "Save To Google Sheet",
@@ -390,6 +390,16 @@
                 "type": "string",
                 "operation": "equals"
               }
+            },
+            {
+              "id": "272e3feb-6c98-4f1a-b410-12f9c07ecdab",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
             }
           ],
           "combinator": "and"
@@ -399,8 +409,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3120,
-        -32
+        3360,
+        0
       ],
       "id": "3ea9849e-5162-422a-a8fa-c7e9b641fdee",
       "name": "Row Saved Successfully?"
@@ -408,13 +418,13 @@
     {
       "parameters": {
         "chatId": "={{ $node[\"Parse LLM JSON Output\"].json[\"chat_id\"] }}",
-        "text": "=✅ Dépense enregistrée :\n  📌 {{ $node[\"Parse LLM JSON Output\"].json[\"description\"] }}\n  💰 {{ $node[\"Parse LLM JSON Output\"].json[\"montant\"] }} €\n  🏷 {{ $node[\"Parse LLM JSON Output\"].json[\"type\"] }}\n  🗂 {{ $node[\"Parse LLM JSON Output\"].json[\"categorie\"] }}\n  📅 {{ $node[\"Parse LLM JSON Output\"].json[\"date\"] }}",
+        "text": "=✅ Dépense enregistrée :\n  📌 {{ $node[\"Parse LLM JSON Output\"].json[\"description\"] }}\n  💰 {{ $node[\"Parse LLM JSON Output\"].json[\"montant\"] }} UM\n  🏷 {{ $node[\"Parse LLM JSON Output\"].json[\"type\"] }}\n  🗂 {{ $node[\"Parse LLM JSON Output\"].json[\"categorie\"] }}\n  📅 {{ $node[\"Parse LLM JSON Output\"].json[\"date\"] }}",
         "additionalFields": {}
       },
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        3360,
+        3584,
         -96
       ],
       "id": "9356e5c7-194a-4956-8b2b-75142f03c3f1",
@@ -436,8 +446,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        3328,
-        64
+        3584,
+        96
       ],
       "id": "aad76e22-fe9a-4c1f-85c2-0e0f768b3995",
       "name": "Send Error",
@@ -477,8 +487,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2704,
-        64
+        2912,
+        48
       ],
       "id": "71117be6-ecba-4be2-b695-8101f4476b51",
       "name": "Is Data Valid?"
@@ -492,8 +502,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        2896,
-        208
+        3136,
+        336
       ],
       "id": "c3224b8f-d1ab-4f34-a26d-e4cc07a7f715",
       "name": "Send Not Understood",
@@ -519,8 +529,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1664,
-        -32
+        1792,
+        240
       ],
       "id": "a6229f12-b000-418c-85ed-1fde7ed38442",
       "name": "Detect Intent (Groq Llama)",
@@ -538,8 +548,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1872,
-        -32
+        2016,
+        240
       ],
       "id": "2354c954-d1a5-477a-a086-28d18baac8a7",
       "name": "Parse Intent"
@@ -606,8 +616,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        2048,
-        64
+        2240,
+        224
       ],
       "id": "138e4dd2-a45b-49a5-96d5-6b1e2ac30f0a",
       "name": "Route by Intent"
@@ -633,7 +643,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        2240,
+        2464,
         240
       ],
       "id": "c23fdef3-9682-4375-96e8-53fc37e7a6f9",
@@ -652,7 +662,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2448,
+        2688,
         240
       ],
       "id": "a3dea25d-52ae-4a53-b43e-af85f0d643c1",
@@ -661,13 +671,13 @@
     {
       "parameters": {
         "chatId": "={{ $json.chat_id }}",
-        "text": "={{\n(() => {\n  const t = $json.stats_type;\n  if (t === \"Charge\") {\n    return `📊 Total des charges : ${$json.totalCharge} € (${$json.countCharge} entrée(s))`;\n  } else if (t === \"Produit\") {\n    return `📊 Total des produits : ${$json.totalProduit} € (${$json.countProduit} entrée(s))`;\n  } else {\n    return `📊 Bilan complet :\n💸 Total charges : ${$json.totalCharge} € (${$json.countCharge} entrée(s))\n💰 Total produits : ${$json.totalProduit} € (${$json.countProduit} entrée(s))\n📈 Solde : ${$json.solde} €`;\n  }\n})()\n}}",
+        "text": "={{\n(() => {\n  const t = $json.stats_type;\n  if (t === \"Charge\") {\n    return `📊 Total des charges : ${$json.totalCharge} UM (${$json.countCharge} entrée(s))`;\n  } else if (t === \"Produit\") {\n    return `📊 Total des produits : ${$json.totalProduit} UM (${$json.countProduit} entrée(s))`;\n  } else {\n    return `📊 Bilan complet :\n💸 Total charges : ${$json.totalCharge} UM (${$json.countCharge} entrée(s))\n💰 Total produits : ${$json.totalProduit} UM (${$json.countProduit} entrée(s))\n📈 Solde : ${$json.solde} UM`;\n  }\n})()\n}}",
         "additionalFields": {}
       },
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        2656,
+        2912,
         240
       ],
       "id": "021b8439-c9a3-46ca-8c21-13a8d24d6de6",
@@ -928,11 +938,11 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "cff87c54-d475-4310-a0df-21899c444fa8",
+  "versionId": "3f6c7a29-66d0-4b7f-ab9a-21f552b6b491",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "62e18b97970a6dbb6b1a2981122aa9590d157ddb31c7aa0d4c3325d7032584c8"
